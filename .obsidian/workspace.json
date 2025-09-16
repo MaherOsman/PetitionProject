@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "00-README.md",
+                "file": "03-Resources/01-references.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "00-README"
+              "title": "01-references"
             }
           }
         ]
@@ -94,7 +94,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "00-README.md",
+                "file": "03-Resources/01-references.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -104,7 +104,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for 00-README"
+              "title": "Backlinks for 01-references"
             }
           },
           {
@@ -113,12 +113,12 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "00-README.md",
+                "file": "03-Resources/01-references.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
               "icon": "links-going-out",
-              "title": "Outgoing links from 00-README"
+              "title": "Outgoing links from 01-references"
             }
           },
           {
@@ -142,13 +142,13 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "00-README.md",
+                "file": "03-Resources/01-references.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
               "icon": "lucide-list",
-              "title": "Outline of 00-README"
+              "title": "Outline of 01-references"
             }
           }
         ]
@@ -172,14 +172,14 @@
   },
   "active": "0872629c718b83da",
   "lastOpenFiles": [
+    "02-Docs/03-database.md",
+    "02-Docs/02-api.md",
+    "02-Docs/01-architecture.md",
+    "01-Project-Overview/02-potential-roadmap.md",
     "01-Project-Overview/01-goals-and-methods.md",
     "00-README.md",
     "03-Resources/01-references.md",
     "03-Resources",
-    "02-Docs/03-database.md",
-    "02-Docs/02-api.md",
-    "02-Docs/01-Architecture.md",
-    "01-Project-Overview/02-potential-roadmap.md",
     "02-Docs",
     "01-Project-Overview",
     "New Text Document.txt"
