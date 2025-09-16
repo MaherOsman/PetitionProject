@@ -1,0 +1,10 @@
+# Obsidian local-only files
+.obsidian/workspace
+.obsidian/cache
+.obsidian/plugins/
+.obsidian/snippets/
+
+# Editor / system files
+.vscode/
+.DS_Store
+Thumbs.db
