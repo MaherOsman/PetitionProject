@@ -1,0 +1,40 @@
+name: Discord Notifications
+
+on:
+  push:
+    branches: [ main ]            
+  pull_request:
+    types: [opened, reopened, closed]
+  workflow_dispatch:              
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify (push)
+        if: ${{ github.event_name == 'push' }}
+        uses: tsickert/discord-webhook@v7.0.0
+        with:
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          embed-title: "Push — ${{ github.repository }}"
+          embed-description: |
+            Branch: ${{ github.ref }}
+            Commit: ${{ github.sha }}
+            Message: ${{ github.event.head_commit.message || '—' }}
+          embed-url: https://github.com/${{ github.repository }}/commit/${{ github.sha }}
+          embed-color: 3066993
+          embed-footer-text: "Pusher: ${{ github.actor }}"
+
+      - name: Notify (pull request)
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: tsickert/discord-webhook@v7.0.0
+        with:
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          embed-title: "PR #${{ github.event.pull_request.number }} — ${{ github.event.pull_request.title }}"
+          embed-description: |
+            Author: ${{ github.event.pull_request.user.login }}
+            Action: ${{ github.event.action }}
+            ${{ github.event.pull_request.body || 'No description' }}
+          embed-url: ${{ github.event.pull_request.html_url }}
+          embed-color: 3447003
+          embed-footer-text: "Repo: ${{ github.repository }}"
