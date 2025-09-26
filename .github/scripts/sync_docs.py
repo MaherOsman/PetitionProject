@@ -11,12 +11,27 @@ from discord.ext import commands
 class DocSyncer:
     def __init__(self):
         self.token = os.getenv('DISCORD_TOKEN')
-        self.channel_mapping = json.loads(os.getenv('DISCORD_CHANNEL_MAPPING', '{}'))
+        
+        # Better error handling for channel mapping
+        mapping_str = os.getenv('DISCORD_CHANNEL_MAP', '{}')  # Changed to match your secret name
+        print(f"Raw channel mapping: {mapping_str[:100]}...")  # Debug output
+        
+        try:
+            self.channel_mapping = json.loads(mapping_str)
+            print(f"Parsed {len(self.channel_mapping)} channel mappings")
+        except json.JSONDecodeError as e:
+            print(f"Error parsing DISCORD_CHANNEL_MAPPING: {e}")
+            print(f"Raw content: {mapping_str}")
+            raise ValueError(f"DISCORD_CHANNEL_MAP is not valid JSON: {e}")
+        
         self.repository = os.getenv('GITHUB_REPOSITORY')
         self.commit_sha = os.getenv('GITHUB_SHA', '')[:7]
         
         if not self.token:
             raise ValueError("DISCORD_TOKEN environment variable is required")
+        
+        if not self.channel_mapping:
+            raise ValueError("DISCORD_CHANNEL_MAP is empty or not provided")
         
         # Discord client setup
         intents = discord.Intents.default()
