@@ -1,26 +1,23 @@
 #!/usr/bin/env python3
 import os
 import json
-import asyncio
 import glob
-import re
+import requests
 from pathlib import Path
-import discord
-from discord.ext import commands
 
 class DocSyncer:
     def __init__(self):
         self.token = os.getenv('DISCORD_TOKEN')
         
         # Better error handling for channel mapping
-        mapping_str = os.getenv('DISCORD_CHANNEL_MAP', '{}')  # Changed to match your secret name
-        print(f"Raw channel mapping: {mapping_str[:100]}...")  # Debug output
+        mapping_str = os.getenv('DISCORD_CHANNEL_MAP', '{}')
+        print(f"Raw channel mapping: {mapping_str[:100]}...")
         
         try:
             self.channel_mapping = json.loads(mapping_str)
             print(f"Parsed {len(self.channel_mapping)} channel mappings")
         except json.JSONDecodeError as e:
-            print(f"Error parsing DISCORD_CHANNEL_MAPPING: {e}")
+            print(f"Error parsing DISCORD_CHANNEL_MAP: {e}")
             print(f"Raw content: {mapping_str}")
             raise ValueError(f"DISCORD_CHANNEL_MAP is not valid JSON: {e}")
         
@@ -33,10 +30,11 @@ class DocSyncer:
         if not self.channel_mapping:
             raise ValueError("DISCORD_CHANNEL_MAP is empty or not provided")
         
-        # Discord client setup
-        intents = discord.Intents.default()
-        intents.message_content = True
-        self.client = discord.Client(intents=intents)
+        # Discord API headers
+        self.headers = {
+            'Authorization': f'Bot {self.token}',
+            'Content-Type': 'application/json'
+        }
         
     def find_markdown_files(self):
         """Find all markdown files in the repository"""
@@ -92,94 +90,95 @@ class DocSyncer:
     def process_markdown_content(self, content, filepath):
         """Process markdown content for Discord formatting"""
         # Limit content length (Discord has a 2000 character limit per message)
-        max_length = 1900  # Leave some room for headers/footers
+        max_length = 1800  # Leave room for formatting and headers
         
         if len(content) > max_length:
             content = content[:max_length] + "\n... (content truncated)"
-        
-        # Clean up the content for Discord
-        # Convert markdown headers to bold text
-        content = re.sub(r'^# (.+)$', r'**\1**', content, flags=re.MULTILINE)
-        content = re.sub(r'^## (.+)$', r'**\1**', content, flags=re.MULTILINE)
-        content = re.sub(r'^### (.+)$', r'**\1**', content, flags=re.MULTILINE)
         
         return content
     
     def create_embed(self, filepath, content):
         """Create a Discord embed for the documentation"""
-        embed = discord.Embed(
-            title=f"📝 {Path(filepath).name}",
-            description=content[:4096],  # Discord embed description limit
-            color=0x5865F2  # Discord blurple
-        )
-        
-        embed.add_field(
-            name="Repository", 
-            value=f"[{self.repository}](https://github.com/{self.repository})", 
-            inline=True
-        )
-        
-        embed.add_field(
-            name="File Path", 
-            value=f"`{filepath}`", 
-            inline=True
-        )
+        embed = {
+            "title": f"📝 {Path(filepath).name}",
+            "description": content[:4096] if content else "No content",
+            "color": 5793266,  # Discord blurple color
+            "fields": [
+                {
+                    "name": "Repository",
+                    "value": f"[{self.repository}](https://github.com/{self.repository})",
+                    "inline": True
+                },
+                {
+                    "name": "File Path",
+                    "value": f"`{filepath}`",
+                    "inline": True
+                }
+            ],
+            "footer": {
+                "text": "Updated via GitHub Actions"
+            }
+        }
         
         if self.commit_sha:
-            embed.add_field(
-                name="Commit", 
-                value=f"`{self.commit_sha}`", 
-                inline=True
-            )
+            embed["fields"].append({
+                "name": "Commit",
+                "value": f"`{self.commit_sha}`",
+                "inline": True
+            })
         
-        embed.set_footer(text="Updated via GitHub Actions")
         return embed
     
-    async def sync_file_to_channel(self, filepath, channel_id):
-        """Sync a single file to its designated Discord channel"""
+    def send_to_discord(self, channel_id, filepath, content):
+        """Send content to Discord channel using HTTP API"""
+        url = f"https://discord.com/api/v10/channels/{channel_id}/messages"
+        
+        # Process content
+        processed_content = self.process_markdown_content(content, filepath)
+        
+        # Create the message payload
+        payload = {
+            "embeds": [self.create_embed(filepath, processed_content)]
+        }
+        
         try:
-            channel = self.client.get_channel(int(channel_id))
-            if not channel:
-                print(f"Channel {channel_id} not found for file {filepath}")
-                return False
-            
-            # Read the file content
-            with open(filepath, 'r', encoding='utf-8') as f:
-                content = f.read()
-            
-            if not content.strip():
-                print(f"File {filepath} is empty, skipping")
-                return True
-            
-            # Process content for Discord
-            processed_content = self.process_markdown_content(content, filepath)
-            
-            # Create embed
-            embed = self.create_embed(filepath, processed_content)
-            
-            # Send to Discord
-            message = f"**Documentation Update: {Path(filepath).name}**\n```md\n{processed_content}\n```"
-            
-            # If message is too long, use embed instead
-            if len(message) > 2000:
-                await channel.send(embed=embed)
-            else:
-                await channel.send(message)
-            
-            print(f"Successfully synced {filepath} to channel {channel_id}")
+            response = requests.post(url, json=payload, headers=self.headers, timeout=10)
+            response.raise_for_status()
+            print(f"✅ Successfully synced {filepath} to channel {channel_id}")
             return True
             
-        except Exception as e:
-            print(f"Error syncing {filepath} to channel {channel_id}: {e}")
+        except requests.exceptions.RequestException as e:
+            print(f"❌ Error syncing {filepath} to channel {channel_id}: {e}")
+            if hasattr(e, 'response') and e.response:
+                print(f"Response status: {e.response.status_code}")
+                print(f"Response body: {e.response.text}")
             return False
     
-    async def sync_all_docs(self):
+    def test_discord_connection(self):
+        """Test if Discord token is valid"""
+        url = "https://discord.com/api/v10/users/@me"
+        try:
+            response = requests.get(url, headers=self.headers, timeout=5)
+            response.raise_for_status()
+            user_data = response.json()
+            print(f"✅ Connected to Discord as {user_data.get('username', 'Unknown')}")
+            return True
+        except requests.exceptions.RequestException as e:
+            print(f"❌ Failed to connect to Discord: {e}")
+            return False
+    
+    def sync_all_docs(self):
         """Main function to sync all documentation"""
+        # Test connection first
+        if not self.test_discord_connection():
+            print("Failed to connect to Discord. Check your bot token.")
+            return False
+        
         markdown_files = self.find_markdown_files()
         
         if not markdown_files:
             print("No markdown files found")
-            return
+            return True
         
         success_count = 0
         
@@ -190,28 +189,37 @@ class DocSyncer:
                 print(f"No channel mapping found for {filepath}, skipping")
                 continue
             
-            success = await self.sync_file_to_channel(filepath, channel_id)
-            if success:
-                success_count += 1
+            # Read the file content
+            try:
+                with open(filepath, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                
+                if not content.strip():
+                    print(f"File {filepath} is empty, skipping")
+                    continue
+                
+                success = self.send_to_discord(channel_id, filepath, content)
+                if success:
+                    success_count += 1
+                    
+            except Exception as e:
+                print(f"❌ Error reading file {filepath}: {e}")
         
-        print(f"\nSync completed: {success_count}/{len(markdown_files)} files synced successfully")
+        print(f"\n🎉 Sync completed: {success_count}/{len(markdown_files)} files synced successfully")
+        return success_count > 0
 
-async def main():
+def main():
     """Main entry point"""
     try:
         syncer = DocSyncer()
+        success = syncer.sync_all_docs()
         
-        @syncer.client.event
-        async def on_ready():
-            print(f"Connected to Discord as {syncer.client.user}")
-            await syncer.sync_all_docs()
-            await syncer.client.close()
-        
-        await syncer.client.start(syncer.token)
-        
+        if not success:
+            exit(1)
+            
     except Exception as e:
         print(f"Error: {e}")
         exit(1)
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
