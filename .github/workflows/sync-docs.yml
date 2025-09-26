@@ -26,7 +26,7 @@ jobs:
         
     - name: Install dependencies
       run: |
-        pip install requests discord.py python-markdown beautifulsoup4
+        pip install requests
         
     - name: Run documentation sync
       env:
