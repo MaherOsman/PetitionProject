@@ -1,0 +1,162 @@
+name: Sync docs -> Discord
+
+on:
+  push:
+    paths:
+      - "docs/**"
+  workflow_dispatch:
+
+jobs:
+  sync-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.x'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Sync docs to Discord
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          DISCORD_CHANNEL_MAP: ${{ secrets.DISCORD_CHANNEL_MAP }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import os, json, requests, time, sys
+
+          DISCORD_TOKEN = os.getenv('DISCORD_TOKEN')
+          MAP_JSON = os.getenv('DISCORD_CHANNEL_MAP')
+          GITHUB_SHA = os.getenv('GITHUB_SHA', '')[:7]
+
+          if not DISCORD_TOKEN:
+              print('Missing DISCORD_TOKEN; set as repo secret.')
+              sys.exit(1)
+          if not MAP_JSON:
+              print('Missing DISCORD_CHANNEL_MAP; set as repo secret.')
+              sys.exit(1)
+
+          try:
+              mapping = json.loads(MAP_JSON)
+          except Exception as e:
+              print('DISCORD_CHANNEL_MAP is not valid JSON:', e)
+              sys.exit(1)
+
+          headers = {
+              "Authorization": f"Bot {DISCORD_TOKEN}",
+              "User-Agent": "GitHubActions DocsSync",
+              "Content-Type": "application/json"
+          }
+
+          # Get bot ID
+          r = requests.get("https://discord.com/api/v10/users/@me", headers=headers)
+          if r.status_code != 200:
+              print('Failed to get bot info:', r.status_code, r.text)
+              sys.exit(1)
+          bot_id = r.json().get("id")
+          print("Bot ID:", bot_id)
+
+          def split_preserving_code(text, limit=1900):
+              lines = text.splitlines(True)
+              chunks = []
+              cur_lines = []
+              cur_len = 0
+              for line in lines:
+                  l = len(line)
+                  if cur_len + l > limit and cur_lines:
+                      chunks.append(''.join(cur_lines))
+                      cur_lines = [line]
+                      cur_len = l
+                  else:
+                      cur_lines.append(line)
+                      cur_len += l
+              if cur_lines:
+                  chunks.append(''.join(cur_lines))
+              # Try to avoid leaving open code-fences in a chunk:
+              for i in range(len(chunks)):
+                  if chunks[i].count('```') % 2 == 1:
+                      if i + 1 < len(chunks):
+                          idx = chunks[i].rfind('\n')
+                          if idx != -1:
+                              move = chunks[i][idx+1:]
+                              chunks[i] = chunks[i][:idx+1]
+                              chunks[i+1] = move + chunks[i+1]
+                          else:
+                              chunks[i] += '\n```'
+                      else:
+                          chunks[i] += '\n```'
+              return chunks
+
+          for file_path, channel_id in mapping.items():
+              print(f"Processing file -> channel: {file_path} -> {channel_id}")
+
+              if not os.path.exists(file_path):
+                  print(f"  - File not found in repo: {file_path} (skipping)")
+                  continue
+
+              with open(file_path, 'r', encoding='utf-8') as f:
+                  content = f.read().strip()
+              if not content:
+                  print("  - File is empty; posting a placeholder")
+                  content = "_(This document is empty)_"
+
+              # 1) delete recent messages by the bot in the channel (limit 50)
+              msgs_url = f"https://discord.com/api/v10/channels/{channel_id}/messages?limit=50"
+              r = requests.get(msgs_url, headers=headers)
+              if r.status_code != 200:
+                  print("  - Warning: can't fetch messages for channel:", r.status_code, r.text)
+              else:
+                  for m in r.json():
+                      try:
+                          if m.get('author', {}).get('id') == bot_id:
+                              del_url = f"https://discord.com/api/v10/channels/{channel_id}/messages/{m['id']}"
+                              dr = requests.delete(del_url, headers=headers)
+                              if dr.status_code not in (204, 200):
+                                  print("    - Warning deleting message:", dr.status_code, dr.text)
+                              time.sleep(0.12)
+                      except Exception as e:
+                          print("    - Error deleting message:", e)
+
+              # 2) split into chunks and post sequentially
+              chunks = split_preserving_code(content, limit=1900)
+              first_msg_id = None
+              for idx, chunk in enumerate(chunks):
+                  payload = {"content": chunk}
+                  post = requests.post(f"https://discord.com/api/v10/channels/{channel_id}/messages", headers=headers, json=payload)
+                  if post.status_code in (200, 201):
+                      msg = post.json()
+                      if idx == 0:
+                          first_msg_id = msg.get("id")
+                      print(f"    - Posted chunk {idx+1}/{len(chunks)}")
+                  else:
+                      print("    - Failed to post chunk:", post.status_code, post.text[:300])
+                  time.sleep(0.25)
+
+              # 3) Pin top message (best effort)
+              if first_msg_id:
+                  pin_url = f"https://discord.com/api/v10/channels/{channel_id}/pins/{first_msg_id}"
+                  p = requests.put(pin_url, headers=headers)
+                  if p.status_code not in (201, 204):
+                      print("    - Could not pin message (permission?), status:", p.status_code)
+                  else:
+                      print("    - Pinned top message.")
+
+              # 4) Attempt to set channel topic to short commit (optional)
+              topic = f"Last updated: {GITHUB_SHA}" if GITHUB_SHA else ""
+              if topic:
+                  patch = requests.patch(f"https://discord.com/api/v10/channels/{channel_id}", headers=headers, json={"topic": topic})
+                  if patch.status_code not in (200, 204):
+                      print("    - Could not update topic (permission?), status:", patch.status_code)
+                  else:
+                      print("    - Channel topic updated.")
+
+              # tiny cooldown
+              time.sleep(0.4)
+
+          print("All done.")
+          PY
