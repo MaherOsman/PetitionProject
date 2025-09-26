@@ -1,107 +1,37 @@
-name: Sync docs -> Discord
+name: Sync Documentation to Discord
 
 on:
   push:
+    branches: [ main, master ]
     paths:
-      - "*.md"
-  workflow_dispatch:
+      - '02-docs/**/*.md'
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - '02-docs/**/*.md'
+  workflow_dispatch: # Allows manual triggering
 
 jobs:
   sync-docs:
     runs-on: ubuntu-latest
+    
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.x'
-
-      - name: Install dependencies
-        run: pip install requests
-
-      - name: Sync docs to Discord
-        env:
-          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
-          DISCORD_CHANNEL_MAP: ${{ secrets.DISCORD_CHANNEL_MAP }}
-          GITHUB_SHA: ${{ github.sha }}
-        run: |
-python - <<'PY'
-import os, json, requests, sys
-import time
-
-DISCORD_TOKEN = os.getenv('DISCORD_TOKEN')
-MAP_JSON = os.getenv('DISCORD_CHANNEL_MAP')
-
-if not DISCORD_TOKEN or not MAP_JSON:
-    print("Missing DISCORD_TOKEN or DISCORD_CHANNEL_MAP secret")
-    sys.exit(1)
-
-mapping = json.loads(MAP_JSON)
-headers = {"Authorization": f"Bot {DISCORD_TOKEN}", "Content-Type": "application/json"}
-
-DISCORD_MAX = 2000  # max characters per message
-
-# Get bot ID
-r = requests.get("https://discord.com/api/v10/users/@me", headers=headers)
-if r.status_code != 200:
-    print('Failed to get bot info:', r.status_code, r.text)
-    sys.exit(1)
-bot_id = r.json().get("id")
-print("Bot ID:", bot_id)
-
-def split_markdown(content, limit=DISCORD_MAX-10):
-    """Split Markdown content into chunks that fit in Discord messages"""
-    lines = content.splitlines(True)
-    chunks = []
-    current = ""
-    for line in lines:
-        if len(current) + len(line) > limit:
-            chunks.append(current)
-            current = line
-        else:
-            current += line
-    if current:
-        chunks.append(current)
-    return chunks
-
-def delete_bot_messages(channel_id):
-    """Delete recent messages by this bot in the channel (limit 50)"""
-    msgs_url = f"https://discord.com/api/v10/channels/{channel_id}/messages?limit=50"
-    r = requests.get(msgs_url, headers=headers)
-    if r.status_code != 200:
-        print(f"Warning: can't fetch messages for channel {channel_id}: {r.status_code}")
-        return
-    for m in r.json():
-        try:
-            if m.get('author', {}).get('id') == bot_id:
-                del_url = f"https://discord.com/api/v10/channels/{channel_id}/messages/{m['id']}"
-                dr = requests.delete(del_url, headers=headers)
-                if dr.status_code not in (204, 200):
-                    print("Warning deleting message:", dr.status_code, dr.text)
-                time.sleep(0.12)
-        except Exception as e:
-            print("Error deleting message:", e)
-
-def post_file_as_markdown(file_path, channel_id):
-    if not os.path.exists(file_path):
-        print(f"File not found: {file_path}")
-        return
-    with open(file_path, 'r', encoding='utf-8') as f:
-        content = f.read().strip() or "_(This document is empty)_"
-    chunks = split_markdown(content)
-    for idx, chunk in enumerate(chunks):
-        payload = {"content": f"```md\n{chunk}\n```"}
-        r = requests.post(f"https://discord.com/api/v10/channels/{channel_id}/messages", headers=headers, json=payload)
-        if r.status_code not in (200, 201):
-            print(f"Failed to post chunk {idx+1} of {file_path}: {r.status_code} {r.text}")
-        else:
-            print(f"Posted chunk {idx+1}/{len(chunks)} of {file_path}")
-        time.sleep(0.2)
-
-for file_path, channel_id in mapping.items():
-    print(f"Processing {file_path} -> {channel_id}")
-    delete_bot_messages(channel_id)
-    post_file_as_markdown(file_path, channel_id)
-PY
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+        
+    - name: Install dependencies
+      run: |
+        pip install requests discord.py python-markdown beautifulsoup4
+        
+    - name: Run documentation sync
+      env:
+        DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        DISCORD_CHANNEL_MAPPING: ${{ secrets.DISCORD_CHANNEL_MAPPING }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        GITHUB_SHA: ${{ github.sha }}
+      run: python .github/scripts/sync_docs.py
