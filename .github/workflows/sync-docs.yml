@@ -31,7 +31,7 @@ jobs:
     - name: Run documentation sync
       env:
         DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
-        DISCORD_CHANNEL_MAPPING: ${{ secrets.DISCORD_CHANNEL_MAPPING }}
+        DISCORD_CHANNEL_MAP: ${{ secrets.DISCORD_CHANNEL_MAP }}
         GITHUB_REPOSITORY: ${{ github.repository }}
         GITHUB_SHA: ${{ github.sha }}
       run: python .github/scripts/sync_docs.py
