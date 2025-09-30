@@ -2,11 +2,12 @@
 ### Mission:
 A secure, legally-compliant digital petition platform that enables citizens to sign petitions with official verification through a streamlined one-click process. This platform bridges civic engagement with modern technology while maintaining the legal validity required for government submissions.
 
-## Competitive Advantage vs. Traditional Platforms (Change.org)
+## Competitive Advantage vs. Traditional Platforms
 
 Unlike existing petition platforms that function primarily as awareness-building tools with limited official recognition, our platform is purpose-built for **legal validity**. While platforms like Change.org have successfully mobilized millions of signatures, they face a critical limitation: signatures often lack verification, making them easy to dismiss by officials as unreliable or even fraudulent. Our platform solves this through **verified, government-ID-backed signatures** that carry the same legal weight as traditional paper petitions—but with the speed and reach of digital.
 
 **For younger, digitally-native audiences**, we're removing the friction that makes civic engagement feel slow and bureaucratic. After a one-time identity verification (as easy as signing up for a fintech app), every future petition is truly **one-click**. No re-entering information, no printing and mailing forms, no wondering if your signature actually reached anyone. You see real-time impact through live signature counts, transparent routing tracking that shows exactly where your petition went, and public audit trails of government responses. We're making civic action feel as immediate and empowering as social media, but with real-world consequences. The transparency isn't just a feature—it's the foundation: every signature is cryptographically provable, every petition's journey to officials is tracked and public, and the entire system is designed to prevent the apathy that comes from feeling like your voice disappears into a void. This is civic engagement rebuilt for a generation that expects instant feedback, demands accountability, and won't tolerate black-box systems.
+
 ### For Citizens
 
 - **One-Click Signing**: Frictionless petition signing after initial verification

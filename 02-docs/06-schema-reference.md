@@ -1,6 +1,6 @@
 ### Tables
 
-psers
+users
 
 petitions
 
