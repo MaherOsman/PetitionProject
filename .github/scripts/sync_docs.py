@@ -118,41 +118,7 @@ class DocSyncer:
         chunks = self.split_content_intelligently(content, max_length=1800)
         return chunks
     
-    def create_embed(self, filepath, content, part_num=None, total_parts=None):
-        """Create a Discord embed for the documentation"""
-        title = f"📝 {Path(filepath).name}"
-        if part_num and total_parts:
-            title += f" (Part {part_num}/{total_parts})"
-        
-        embed = {
-            "title": title,
-            "description": content[:4096] if content else "No content",
-            "color": 5793266,  # Discord blurple color
-            "fields": [
-                {
-                    "name": "Repository",
-                    "value": f"[{self.repository}](https://github.com/{self.repository})",
-                    "inline": True
-                },
-                {
-                    "name": "File Path",
-                    "value": f"`{filepath}`",
-                    "inline": True
-                }
-            ],
-            "footer": {
-                "text": "Updated via GitHub Actions"
-            }
-        }
-        
-        if self.commit_sha:
-            embed["fields"].append({
-                "name": "Commit",
-                "value": f"`{self.commit_sha}`",
-                "inline": True
-            })
-        
-        return embed
+
     
     def test_discord_connection(self):
         """Test if Discord token is valid"""
@@ -186,8 +152,7 @@ class DocSyncer:
         for i, chunk in enumerate(content_chunks, 1):
             # Create the message payload with code block for markdown formatting
             payload = {
-                "content": f"```markdown\n{chunk}\n```" if len(chunk) < 1900 else chunk,
-                "embeds": [self.create_embed(filepath, f"Part {i} of {total_chunks}" if total_chunks > 1 else "Documentation", i if total_chunks > 1 else None, total_chunks if total_chunks > 1 else None)]
+                "content": f"```markdown\n{chunk}\n```"
             }
             
             try:
