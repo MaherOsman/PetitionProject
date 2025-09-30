@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "02-docs/04-dev-setup.md",
+                "file": "02-docs/01-project-overview.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "04-dev-setup"
+              "title": "01-project-overview"
             }
           }
         ]
@@ -172,10 +172,12 @@
   },
   "active": "0872629c718b83da",
   "lastOpenFiles": [
-    "02-docs/03-features.md",
-    "02-docs/04-dev-setup.md",
-    "02-docs/05-models.md",
     "02-docs/08-petition-systems.md",
+    "02-docs/07-onboarding-form.md",
+    "02-docs/06-schema-reference.md",
+    "02-docs/05-models.md",
+    "02-docs/04-dev-setup.md",
+    "02-docs/03-features.md",
     "02-docs/02-stack.md",
     "02-docs/01-project-overview.md",
     "01-project-root/01-something.md",
@@ -183,8 +185,6 @@
     "00-README.md",
     "01-Project-Overview/01-goals-and-methods.md",
     "01-Project-Overview/02-potential-roadmap.md",
-    "02-docs/07-onboarding-form.md",
-    "02-docs/06-schema-reference.md",
     "01-Project-Overview",
     "01-project-root/01-goals-and-methods.md",
     "01-project-root/02-potential-roadmap.md",

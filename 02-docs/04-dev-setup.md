@@ -1,2 +1,6 @@
 
-# Prereq's and such
+- **Bun**: 
+- **Node.js**: 
+- **OCaml**: 
+- **PostgreSQL**: 
+- **Redis**: 
