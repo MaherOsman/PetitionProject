@@ -55,7 +55,7 @@ class DocSyncer:
         print(f"Found {len(markdown_files)} markdown files:")
         for file in markdown_files:
             print(f"  - {file}")
-            # channel map
+            # Show which channel it would map to
             channel_id = self.get_channel_for_file(file)
             if channel_id:
                 print(f"    → Channel: {channel_id}")
@@ -87,20 +87,45 @@ class DocSyncer:
         # Default channel (you can specify this in your mapping as 'default')
         return self.channel_mapping.get('default', None)
     
-    def process_markdown_content(self, content, filepath):
-        """Process markdown content for Discord formatting"""
-        # Limit content length (Discord has a 2000 character limit per message)
-        max_length = 1800  # Leave room for formatting and headers
+    def split_content_intelligently(self, content, max_length=1800):
+        """Split content into chunks at logical breaks (paragraphs, headers)"""
+        lines = content.split('\n')
+        chunks = []
+        current_chunk = []
+        current_length = 0
         
-        if len(content) > max_length:
-            content = content[:max_length] + "\n... (content truncated)"
+        for line in lines:
+            line_length = len(line) + 1  # +1 for newline
+            
+            # If adding this line would exceed limit, start new chunk
+            if current_length + line_length > max_length and current_chunk:
+                chunks.append('\n'.join(current_chunk))
+                current_chunk = [line]
+                current_length = line_length
+            else:
+                current_chunk.append(line)
+                current_length += line_length
         
-        return content
+        # Add remaining content
+        if current_chunk:
+            chunks.append('\n'.join(current_chunk))
+        
+        return chunks
     
-    def create_embed(self, filepath, content):
+    def process_markdown_content(self, content, filepath):
+        """Process markdown content and split into chunks if needed"""
+        # Split content into manageable chunks
+        chunks = self.split_content_intelligently(content, max_length=1800)
+        return chunks
+    
+    def create_embed(self, filepath, content, part_num=None, total_parts=None):
         """Create a Discord embed for the documentation"""
+        title = f"📝 {Path(filepath).name}"
+        if part_num and total_parts:
+            title += f" (Part {part_num}/{total_parts})"
+        
         embed = {
-            "title": f"📝 {Path(filepath).name}",
+            "title": title,
             "description": content[:4096] if content else "No content",
             "color": 5793266,  # Discord blurple color
             "fields": [
@@ -144,33 +169,45 @@ class DocSyncer:
             return False
     
     def send_to_discord(self, channel_id, filepath, content):
-        """Send content to Discord channel using HTTP API"""
+        """Send content to Discord channel using HTTP API, splitting if necessary"""
         # Delete old bot messages first
         if hasattr(self, 'bot_user_id') and self.bot_user_id:
             self.delete_bot_messages(channel_id, self.bot_user_id)
         
         url = f"https://discord.com/api/v10/channels/{channel_id}/messages"
         
-        # Process content
-        processed_content = self.process_markdown_content(content, filepath)
+        # Process content and split into chunks
+        content_chunks = self.process_markdown_content(content, filepath)
+        total_chunks = len(content_chunks)
         
-        # Create the message payload
-        payload = {
-            "embeds": [self.create_embed(filepath, processed_content)]
-        }
+        print(f"  📄 Sending {total_chunks} message(s) for {filepath}")
         
-        try:
-            response = requests.post(url, json=payload, headers=self.headers, timeout=10)
-            response.raise_for_status()
-            print(f"✅ Successfully synced {filepath} to channel {channel_id}")
-            return True
+        # Send each chunk
+        for i, chunk in enumerate(content_chunks, 1):
+            # Create the message payload with code block for markdown formatting
+            payload = {
+                "content": f"```markdown\n{chunk}\n```" if len(chunk) < 1900 else chunk,
+                "embeds": [self.create_embed(filepath, f"Part {i} of {total_chunks}" if total_chunks > 1 else "Documentation", i if total_chunks > 1 else None, total_chunks if total_chunks > 1 else None)]
+            }
             
-        except requests.exceptions.RequestException as e:
-            print(f"❌ Error syncing {filepath} to channel {channel_id}: {e}")
-            if hasattr(e, 'response') and e.response:
-                print(f"Response status: {e.response.status_code}")
-                print(f"Response body: {e.response.text}")
-            return False
+            try:
+                response = requests.post(url, json=payload, headers=self.headers, timeout=10)
+                response.raise_for_status()
+                
+                # Rate limit protection - wait between messages
+                if i < total_chunks:
+                    import time
+                    time.sleep(0.5)  # Wait 500ms between messages
+                    
+            except requests.exceptions.RequestException as e:
+                print(f"❌ Error syncing part {i} of {filepath} to channel {channel_id}: {e}")
+                if hasattr(e, 'response') and e.response:
+                    print(f"Response status: {e.response.status_code}")
+                    print(f"Response body: {e.response.text}")
+                return False
+        
+        print(f"✅ Successfully synced {filepath} to channel {channel_id}")
+        return True
     
     def get_bot_user_id(self):
         """Get the bot's user ID"""
