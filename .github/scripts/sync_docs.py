@@ -3,7 +3,6 @@ import os
 import json
 import glob
 import requests
-import hashlib
 from pathlib import Path
 
 class DocSyncer:
@@ -137,13 +136,6 @@ class DocSyncer:
     
     def send_to_discord(self, channel_id, filepath, content):
         """Send content to Discord channel using HTTP API, splitting if necessary"""
-        # Check if content has changed
-        if not self.has_content_changed(channel_id, content):
-            print(f"⏭️  No changes detected for {filepath}, skipping")
-            return True
-        
-        print(f"  🔄 Changes detected for {filepath}, updating...")
-        
         # Delete old bot messages first
         if hasattr(self, 'bot_user_id') and self.bot_user_id:
             self.delete_bot_messages(channel_id, self.bot_user_id)
@@ -182,59 +174,7 @@ class DocSyncer:
         print(f"✅ Successfully synced {filepath} to channel {channel_id}")
         return True
     
-    def get_content_hash(self, content):
-        """Generate a hash of the content for comparison"""
-        return hashlib.md5(content.encode('utf-8')).hexdigest()
-    
-    def get_last_message_content(self, channel_id, bot_user_id):
-        """Get the last message content from the bot in this channel"""
-        url = f"https://discord.com/api/v10/channels/{channel_id}/messages"
-        
-        try:
-            response = requests.get(url, headers=self.headers, params={'limit': 100}, timeout=10)
-            response.raise_for_status()
-            messages = response.json()
-            
-            # Collect all bot messages and reconstruct the full content
-            bot_messages = []
-            for message in messages:
-                if message.get('author', {}).get('id') == bot_user_id:
-                    content = message.get('content', '')
-                    # Remove markdown code block formatting
-                    if content.startswith('```markdown\n') and content.endswith('\n```'):
-                        content = content[12:-4]
-                    elif content.startswith('```') and content.endswith('```'):
-                        content = content[3:-3]
-                    bot_messages.append(content.strip())
-            
-            if not bot_messages:
-                return None
-            
-            # Reverse to get chronological order (oldest first) and join
-            bot_messages.reverse()
-            full_content = '\n'.join(bot_messages)
-            return full_content
-            
-        except requests.exceptions.RequestException as e:
-            print(f"  ⚠️  Could not fetch previous messages: {e}")
-            return None
-    
-    def has_content_changed(self, channel_id, new_content):
-        """Check if content has changed compared to what's in Discord"""
-        if not hasattr(self, 'bot_user_id') or not self.bot_user_id:
-            return True  # If we can't check, assume it changed
-        
-        # Get the last posted content
-        old_content = self.get_last_message_content(channel_id, self.bot_user_id)
-        
-        if old_content is None:
-            return True  # No previous content, so it's new
-        
-        # Compare hashes for efficiency
-        old_hash = self.get_content_hash(old_content)
-        new_hash = self.get_content_hash(new_content)
-        
-        return old_hash != new_hash
+    def get_bot_user_id(self):
         """Get the bot's user ID"""
         url = "https://discord.com/api/v10/users/@me"
         try:
@@ -286,7 +226,6 @@ class DocSyncer:
             return True
         
         success_count = 0
-        skipped_count = 0
         
         for filepath in markdown_files:
             channel_id = self.get_channel_for_file(filepath)
@@ -301,23 +240,18 @@ class DocSyncer:
                     content = f.read()
                 
                 if not content.strip():
-                    print(f"⏭️  File {filepath} is empty, skipping")
-                    skipped_count += 1
+                    print(f"File {filepath} is empty, skipping")
                     continue
                 
                 success = self.send_to_discord(channel_id, filepath, content)
                 if success:
-                    # Check if it was actually sent or skipped
-                    if "skipping" not in str(success).lower():
-                        success_count += 1
-                    else:
-                        skipped_count += 1
+                    success_count += 1
                     
             except Exception as e:
                 print(f"❌ Error reading file {filepath}: {e}")
         
-        print(f"\n🎉 Sync completed: {success_count} updated, {skipped_count} unchanged, {len(markdown_files)} total")
-        return success_count > 0 or skipped_count > 0
+        print(f"\n🎉 Sync completed: {success_count}/{len(markdown_files)} files synced successfully")
+        return success_count > 0
 
 def main():
     """Main entry point"""
