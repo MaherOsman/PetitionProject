@@ -191,23 +191,29 @@ class DocSyncer:
         url = f"https://discord.com/api/v10/channels/{channel_id}/messages"
         
         try:
-            response = requests.get(url, headers=self.headers, params={'limit': 10}, timeout=10)
+            response = requests.get(url, headers=self.headers, params={'limit': 100}, timeout=10)
             response.raise_for_status()
             messages = response.json()
             
-            # Find the first message from this bot
+            # Collect all bot messages and reconstruct the full content
+            bot_messages = []
             for message in messages:
                 if message.get('author', {}).get('id') == bot_user_id:
-                    # Extract content from markdown code block
                     content = message.get('content', '')
                     # Remove markdown code block formatting
                     if content.startswith('```markdown\n') and content.endswith('\n```'):
-                        content = content[12:-4]  # Remove ```markdown\n and \n```
+                        content = content[12:-4]
                     elif content.startswith('```') and content.endswith('```'):
                         content = content[3:-3]
-                    return content.strip()
+                    bot_messages.append(content.strip())
             
-            return None
+            if not bot_messages:
+                return None
+            
+            # Reverse to get chronological order (oldest first) and join
+            bot_messages.reverse()
+            full_content = '\n'.join(bot_messages)
+            return full_content
             
         except requests.exceptions.RequestException as e:
             print(f"  ⚠️  Could not fetch previous messages: {e}")
@@ -295,7 +301,8 @@ class DocSyncer:
                     content = f.read()
                 
                 if not content.strip():
-                    print(f"File {filepath} is empty, skipping")
+                    print(f"⏭️  File {filepath} is empty, skipping")
+                    skipped_count += 1
                     continue
                 
                 success = self.send_to_discord(channel_id, filepath, content)
