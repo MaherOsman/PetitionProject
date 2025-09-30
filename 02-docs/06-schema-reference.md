@@ -38,6 +38,8 @@ last_login_at TIMESTAMPTZ,
 failed_login_attempts INTEGER DEFAULT 0, 
 account_locked_until TIMESTAMPTZ
 
+-- Premium & Ads (possibly?????)
+
 CREATE INDEX idx_users_email ON users(email); 
 CREATE INDEX idx_users_verification_status ON users(verification_status); 
 CREATE INDEX idx_users_location ON users USING GIST(ll_to_earth(lat, lng));
