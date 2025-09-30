@@ -55,7 +55,7 @@ class DocSyncer:
         print(f"Found {len(markdown_files)} markdown files:")
         for file in markdown_files:
             print(f"  - {file}")
-            # Show which channel it would map to
+            # channel map
             channel_id = self.get_channel_for_file(file)
             if channel_id:
                 print(f"    → Channel: {channel_id}")
@@ -129,8 +129,26 @@ class DocSyncer:
         
         return embed
     
+    def test_discord_connection(self):
+        """Test if Discord token is valid"""
+        url = "https://discord.com/api/v10/users/@me"
+        try:
+            response = requests.get(url, headers=self.headers, timeout=5)
+            response.raise_for_status()
+            user_data = response.json()
+            print(f"✅ Connected to Discord as {user_data.get('username', 'Unknown')}")
+            self.bot_user_id = user_data.get('id')
+            return True
+        except requests.exceptions.RequestException as e:
+            print(f"❌ Failed to connect to Discord: {e}")
+            return False
+    
     def send_to_discord(self, channel_id, filepath, content):
         """Send content to Discord channel using HTTP API"""
+        # Delete old bot messages first
+        if hasattr(self, 'bot_user_id') and self.bot_user_id:
+            self.delete_bot_messages(channel_id, self.bot_user_id)
+        
         url = f"https://discord.com/api/v10/channels/{channel_id}/messages"
         
         # Process content
@@ -154,17 +172,42 @@ class DocSyncer:
                 print(f"Response body: {e.response.text}")
             return False
     
-    def test_discord_connection(self):
-        """Test if Discord token is valid"""
+    def get_bot_user_id(self):
+        """Get the bot's user ID"""
         url = "https://discord.com/api/v10/users/@me"
         try:
             response = requests.get(url, headers=self.headers, timeout=5)
             response.raise_for_status()
             user_data = response.json()
-            print(f"✅ Connected to Discord as {user_data.get('username', 'Unknown')}")
+            return user_data.get('id')
+        except requests.exceptions.RequestException:
+            return None
+    
+    def delete_bot_messages(self, channel_id, bot_user_id):
+        """Delete all previous messages from the bot in this channel"""
+        url = f"https://discord.com/api/v10/channels/{channel_id}/messages"
+        
+        try:
+            # Fetch recent messages (limit 100)
+            response = requests.get(url, headers=self.headers, params={'limit': 100}, timeout=10)
+            response.raise_for_status()
+            messages = response.json()
+            
+            deleted_count = 0
+            for message in messages:
+                # Only delete messages from this bot
+                if message.get('author', {}).get('id') == bot_user_id:
+                    delete_url = f"https://discord.com/api/v10/channels/{channel_id}/messages/{message['id']}"
+                    delete_response = requests.delete(delete_url, headers=self.headers, timeout=5)
+                    if delete_response.status_code == 204:
+                        deleted_count += 1
+            
+            if deleted_count > 0:
+                print(f"  🗑️  Deleted {deleted_count} old message(s) from channel {channel_id}")
             return True
+            
         except requests.exceptions.RequestException as e:
-            print(f"❌ Failed to connect to Discord: {e}")
+            print(f"  ⚠️  Warning: Could not delete old messages: {e}")
             return False
     
     def sync_all_docs(self):
