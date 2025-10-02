@@ -18,6 +18,7 @@
 - **Session Management**: JWT with refresh tokens
 - **Device Fingerprinting**: Detect suspicious login patterns
 
+phil: auth flow: I think starting off with SMS 2 factor might be chill (https://www.twilio.com/docs/messaging/quickstart) but not SUPER secure
 ### 2. Petition Discovery & Browsing
 
 #### Discovery Mechanisms
