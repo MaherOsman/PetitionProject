@@ -1,0 +1,22 @@
+{
+  "name": "@petition-platform/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "build": "bun build src/index.ts --outdir dist --target bun",
+    "start": "bun dist/index.js",
+    "lint": "eslint . --ext ts --report-unused-disable-directives --max-warnings 0",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@petition-platform/types": "workspace:*",
+    "elysia": "^1.1.23"
+  },
+  "devDependencies": {
+    "@petition-platform/config": "workspace:*",
+    "@types/bun": "^1.1.13",
+    "typescript": "^5.7.2"
+  }
+}

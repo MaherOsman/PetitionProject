@@ -1,0 +1,16 @@
+{
+  "name": "@petition-platform/verification",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OCaml-based cryptographic verification",
+  "main": "./src/index.ts",
+  "scripts": {
+    "build:ocaml": "cd src && dune build",
+    "build:wasm": "cd src && dune build --profile release && cp _build/default/verification.bc.js ../../dist/verification.wasm.js",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@petition-platform/config": "workspace:*",
+    "typescript": "^5.7.2"
+  }
+}
