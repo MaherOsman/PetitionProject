@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "02-docs/02-stack.md",
+                "file": "02-docs/08-petition-systems.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "02-stack"
+              "title": "08-petition-systems"
             }
           }
         ]
@@ -53,7 +53,7 @@
             "state": {
               "type": "search",
               "state": {
-                "query": "verce",
+                "query": "",
                 "matchingCase": false,
                 "explainSearch": false,
                 "collapseAll": false,
@@ -74,8 +74,7 @@
               "title": "Bookmarks"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "horizontal",
@@ -171,27 +170,39 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "8133ed100a59c199",
+  "active": "0872629c718b83da",
   "lastOpenFiles": [
-    "02-docs/05-models.md",
     "02-docs/04-dev-setup.md",
-    "02-docs/03-features.md",
-    "02-docs/02-stack.md",
-    "02-docs/01-project-overview.md",
-    "02-docs/06-schema-reference.md",
-    "02-docs/07-onboarding-form.md",
     "02-docs/08-petition-systems.md",
-    "03-Resources/01-references.md",
-    "01-project-root/01-something.md",
+    "02-docs/07-onboarding-form.md",
+    "02-docs/05-models.md",
+    "02-docs/06-schema-reference.md",
+    "02-docs/03-features.md",
+    "02-docs/01-project-overview.md",
+    "02-docs/02-stack.md",
+    "01-Resources/01-references.md",
+    "petition/public/vite.svg",
+    "petition/src/assets/mahissimo.jpg",
+    "petition/src/assets/react.svg",
+    "petition-platform/README.md",
     "00-README.md",
+    "03-Resources/Untitled.md",
+    "01-README/01-something.md",
+    "petition-platform/bun.lock",
+    "petition-platform/package.json",
+    "petition-platform/turbo.json",
+    "01-README/Untitled.md",
+    "petition-platform/packages/database/supabase/migrations/20240101000000_initial_schema.sql",
+    "petition-platform/packages/verification/src/verification.ml",
+    "petition-platform/packages/verification/src/index.ts",
+    "petition-platform/packages/verification/src/dune",
+    "petition-platform/packages/types/src/index.ts",
+    "petition-platform/packages/config/typescript/tsconfig.json",
+    "petition-platform/packages/graphql/src/index.ts",
+    "petition/README.md",
     "01-Project-Overview/01-goals-and-methods.md",
     "01-Project-Overview/02-potential-roadmap.md",
-    "01-Project-Overview",
     "01-project-root/01-goals-and-methods.md",
-    "01-project-root/02-potential-roadmap.md",
-    "03-Resources",
-    "02-docs",
-    "01-project-root",
-    "New Text Document.txt"
+    "01-project-root/02-potential-roadmap.md"
   ]
 }
