@@ -1,5 +1,5 @@
 {
-  "extends": "@petition-platform/config/typescript/tsconfig.json",
+  "extends": "../../packages/config/typescript/tsconfig.json",
   "compilerOptions": {
     "module": "ESNext",
     "target": "ESNext",
