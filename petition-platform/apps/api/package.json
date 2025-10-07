@@ -12,7 +12,10 @@
   },
   "dependencies": {
     "@petition-platform/types": "workspace:*",
-    "elysia": "^1.1.23"
+    "@supabase/supabase-js": "^2.74.0",
+    "axios": "^1.12.2",
+    "elysia": "^1.1.23",
+    "stripe": "^19.1.0"
   },
   "devDependencies": {
     "@petition-platform/config": "workspace:*",
