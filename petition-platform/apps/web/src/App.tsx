@@ -1,19 +1,18 @@
-import { useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import { OnboardingFlow } from './components/onboarding/OnboardingFlow';
 
 function App() {
-  const [count, setCount] = useState(0);
-
   return (
-    <div style={{ padding: '2rem', fontFamily: 'system-ui' }}>
-      <h1>Petition Platform - Web App</h1>
-      <p>Vite + React + TypeScript</p>
-      <button onClick={() => setCount((count) => count + 1)}>
-        count is {count}
-      </button>
-      <p style={{ marginTop: '2rem', color: '#666' }}>
-        Frontend is running! Start building your petition platform.
-      </p>
-    </div>
+    <Router>
+      <Toaster position="top-right" richColors />
+      <Routes>
+        <Route path="/onboarding" element={<OnboardingFlow />} />
+        <Route path="/petitions" element={<div className="p-8">Petitions Page (Coming Soon)</div>} />
+        <Route path="/petitions/near-me" element={<div className="p-8">Near Me (Coming Soon)</div>} />
+        <Route path="/" element={<Navigate to="/onboarding" replace />} />
+      </Routes>
+    </Router>
   );
 }
 
